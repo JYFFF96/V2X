@@ -44,7 +44,7 @@ python3 validate_codes.py
 - `eventType`：GB/T 29100-2012 分类代码与顺序码组合。
 - `signType > 0`：GB 5768.2-2009 交通标志中文名称索引表序号；0 表示未知或仅文本描述。
 
-注意：用户提供的 eventType 明细逐项统计为 **58 项**，而资料描述界面共 58 项，尚有 5 项未出现在当前明细中。代码只收录已明确提供的值，不推测缺失编码。
+注意：当前编码表按厂商文档录入 eventType 58 项、signType 71 项。旧地图中出现的非标准 eventType 可能由 RSU 配置程序按历史兼容编码保留；新测试应优先使用正式枚举。
 
 ## 运行场景
 
@@ -62,6 +62,51 @@ python3 08_slw/com2obu_slw.py --map /path/to/map.json
 ```
 
 RTE / RTS 场景应先确认对应 RSU 消息下发成功，再运行 OBU 轨迹模拟。RSM 场景依赖 OBU 固件内部算法阈值，不能通过脚本直接保证触发。
+
+
+## 从单套 OBU 开始：逐项 RSI 测试
+
+本轮先只做两个已有、坐标路径明确的基线场景，不一次性批量发送：
+
+- `hlw`：RTE eventType=408，道路湿滑。
+- `ivs`：RTS signType=38，施工标牌。
+
+先配置：
+
+```bash
+cp config.ini.example config.ini
+# 编辑 config.ini，填入实际 OBU / RSU MQTT Broker 参数
+```
+
+列出场景并做不发送的检查：
+
+```bash
+python3 run_rsi_test.py --list
+python3 run_rsi_test.py --case hlw --dry-run
+```
+
+开始第一项实测：
+
+```bash
+python3 run_rsi_test.py --case hlw --speed 20 --loops 1
+```
+
+湿滑场景记录完成后，再测施工标牌：
+
+```bash
+python3 run_rsi_test.py --case ivs --speed 20 --loops 1
+```
+
+运行时需要在终端输入 `YES` 才会真正发送。程序会同时监听 OBU 的 `local` 和 `event2hmi`，原始记录保存在 `logs/`。日志不提交到 Git。
+
+**测试前检查：**
+1. 先确认 `config.ini` 中 OBU、RSU Broker 地址和端口正确。
+2. 同一时刻只运行一个 OBU 位置模拟脚本，避免其他程序覆盖本车位置。
+3. 确认 RSU 当前加载的地图/设备 ID 与 JSON 样例一致；如果现场坐标或设备 ID 不同，先不要直接实测，应先调整样例。
+4. 本工具会向 RSU 发布 RTE/RTS，并模拟 OBU 沿 JSON 的 activePath 行驶；请在允许测试的环境中执行。
+5. 测试结果分别记录：RSU 是否接收/应答、OBU 是否收到消息、`event2hmi` 是否产生预警。三者不能混为一项。
+
+本轮先验证链路和基线场景。后续再逐个增加 eventType / signType 场景，避免一次广播多个事件导致结果无法归因。
 
 ## 测试注意事项
 
