@@ -39,9 +39,11 @@ class OBUCapture:
                 try:
                     with socket.create_connection((OBU_HOST,OBU_PORT),timeout=5) as sock:
                         sock.settimeout(1)
-                        flags=0xc2
+                        flags=0x02 | (0x80 if OBU_USER else 0) | (0x40 if OBU_PASSWORD else 0)
                         vh=mqtt_str("MQTT")+b"\x04"+bytes([flags])+struct.pack("!H",60)
-                        pl=mqtt_str("fcw_capture")+mqtt_str(OBU_USER)+mqtt_str(OBU_PASSWORD)
+                        pl=mqtt_str("v2x_rsi_capture")
+                        if OBU_USER: pl+=mqtt_str(OBU_USER)
+                        if OBU_PASSWORD: pl+=mqtt_str(OBU_PASSWORD)
                         sock.sendall(b"\x10"+mqtt_len(len(vh)+len(pl))+vh+pl)
                         sock.settimeout(5)
                         kind,payload=self.packet(sock)
