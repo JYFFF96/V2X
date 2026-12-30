@@ -1,0 +1,18 @@
+# Copy to config.ini and fill in the actual device/Broker values.
+# config.ini is ignored by Git and must never be committed.
+
+[OBU]
+host = 192.168.66.113
+port = 1883
+username =
+password =
+topic = com2obu
+
+[RSU]
+host = 127.0.0.1
+port = 1883
+vendor = dachuan
+device = DC887-002047
+
+[TEST]
+frequency_hz = 10
