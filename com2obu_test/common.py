@@ -5,10 +5,32 @@ import json, math, socket, struct, time
 from copy import deepcopy
 from pathlib import Path
 
-OBU_HOST="192.168.66.113"; OBU_PORT=1883; OBU_USER="dctek"; OBU_PASSWORD="123456"
-RSU_MQTT_HOST="127.0.0.1"; RSU_MQTT_PORT=1883
-RSU_VENDOR="dachuan"; RSU_DEVICE="DC887-002047"
-SEND_HZ=10.0; EARTH_RADIUS_M=6371000.0
+import configparser
+import os
+
+BASE_DIR = Path(__file__).resolve().parent
+CONFIG_FILE = BASE_DIR / "config.ini"
+_config = configparser.ConfigParser()
+if CONFIG_FILE.exists():
+    _config.read(CONFIG_FILE, encoding="utf-8")
+
+def _setting(section, key, env_name, fallback):
+    value = os.environ.get(env_name)
+    if value is None:
+        value = _config.get(section, key, fallback=str(fallback))
+    return value
+
+OBU_HOST = _setting("OBU", "host", "V2X_OBU_HOST", "192.168.66.113")
+OBU_PORT = int(_setting("OBU", "port", "V2X_OBU_PORT", 1883))
+OBU_USER = _setting("OBU", "username", "V2X_OBU_USER", "")
+OBU_PASSWORD = _setting("OBU", "password", "V2X_OBU_PASSWORD", "")
+OBU_TOPIC = _setting("OBU", "topic", "V2X_OBU_TOPIC", "com2obu")
+RSU_MQTT_HOST = _setting("RSU", "host", "V2X_RSU_HOST", "127.0.0.1")
+RSU_MQTT_PORT = int(_setting("RSU", "port", "V2X_RSU_PORT", 1883))
+RSU_VENDOR = _setting("RSU", "vendor", "V2X_RSU_VENDOR", "dachuan")
+RSU_DEVICE = _setting("RSU", "device", "V2X_RSU_DEVICE", "DC887-002047")
+SEND_HZ = float(_setting("TEST", "frequency_hz", "V2X_SEND_HZ", 10.0))
+EARTH_RADIUS_M = 6371000.0
 
 def mqtt_len(n):
     b=bytearray()
